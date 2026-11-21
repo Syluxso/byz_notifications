@@ -320,12 +320,8 @@ public class UserLifecycleEventHandler {
                     event.organizationId(),
                     event.email(),
                     display,
-                    "Reset your password",
-                    "<p>Hi " + escapeHtml(display) + ",</p>"
-                            + "<p>We received a request to reset your " + brand.html() + " password.</p>"
-                            + "<p><a href=\"" + safeUrl + "\">Reset password</a></p>"
-                            + "<p>This link expires in one hour. If you did not request a reset, you can ignore this email.</p>"
-                            + "<p style=\"color:#888;font-size:12px;word-break:break-all;\">" + safeUrl + "</p>",
+                    passwordResetSubject(brand),
+                    passwordResetHtml(brand, display, safeUrl),
                     event.userId(),
                     event.tenantId(),
                     "byz.iam.password-reset",
@@ -369,6 +365,58 @@ public class UserLifecycleEventHandler {
             log.warn("Welcome email skipped for userId={} eventId={} (configure org SendGrid in Admin): {}",
                     event.userId(), event.eventId(), e.toString());
         }
+    }
+
+    /** Swell sets brandName to "Swell". Other orgs keep the plain reset mail. */
+    private static boolean swellBrand(Brand brand) {
+        return brand.custom() && "Swell".equals(brand.name());
+    }
+
+    private static String passwordResetSubject(Brand brand) {
+        return swellBrand(brand) ? "Reset your Swell password" : "Reset your password";
+    }
+
+    private static String passwordResetHtml(Brand brand, String display, String safeUrl) {
+        if (!swellBrand(brand)) {
+            return "<p>Hi " + escapeHtml(display) + ",</p>"
+                    + "<p>We received a request to reset your " + brand.html() + " password.</p>"
+                    + "<p><a href=\"" + safeUrl + "\">Reset password</a></p>"
+                    + "<p>This link expires in one hour. If you did not request a reset, you can ignore this email.</p>"
+                    + "<p style=\"color:#888;font-size:12px;word-break:break-all;\">" + safeUrl + "</p>";
+        }
+        String name = escapeHtml(display);
+        return ""
+                + "<div style=\"margin:0;padding:0;background:#f7f5f1;\">"
+                + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f7f5f1;\">"
+                + "<tr><td align=\"center\" style=\"padding:32px 16px;\">"
+                + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:480px;background:#ffffff;border-radius:16px;\">"
+                + "<tr><td style=\"height:8px;background:#0e6b64;font-size:0;line-height:0;\">&nbsp;</td></tr>"
+                + "<tr><td align=\"center\" style=\"padding:28px 32px 0;\">"
+                + "<img src=\"https://swellswim.dev/brand/swell-logo.jpg\" width=\"72\" height=\"72\" alt=\"Swell Swim School\" style=\"display:block;border:0;border-radius:36px;\">"
+                + "</td></tr>"
+                + "<tr><td align=\"center\" style=\"padding:16px 32px 0;font-family:Georgia,'Times New Roman',serif;font-size:28px;line-height:1.2;color:#10283d;\">"
+                + "Reset your password"
+                + "</td></tr>"
+                + "<tr><td style=\"padding:18px 32px 0;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#10283d;\">"
+                + "Hi " + name + ","
+                + "</td></tr>"
+                + "<tr><td style=\"padding:8px 32px 0;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#4d6474;\">"
+                + "We received a request to reset your Swell Swim School password. This link expires in one hour."
+                + "</td></tr>"
+                + "<tr><td align=\"center\" style=\"padding:24px 32px;\">"
+                + "<a href=\"" + safeUrl + "\" style=\"display:inline-block;background:#0e6b64;color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:16px;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:999px;\">Reset password</a>"
+                + "</td></tr>"
+                + "<tr><td style=\"padding:0 32px 8px;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#4d6474;\">"
+                + "If you did not request a reset, you can ignore this email."
+                + "</td></tr>"
+                + "<tr><td style=\"padding:0 32px 24px;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.45;color:#4d6474;word-break:break-all;\">"
+                + safeUrl
+                + "</td></tr>"
+                + "<tr><td style=\"padding:16px 32px 20px;background:#d7f4ee;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.45;color:#10283d;\">"
+                + "Swell Swim School · Fresno<br>"
+                + "<a href=\"mailto:Registration@swellswim.com\" style=\"color:#0e6b64;text-decoration:none;\">Registration@swellswim.com</a>"
+                + "</td></tr>"
+                + "</table></td></tr></table></div>";
     }
 
     private static String escapeHtml(String raw) {
